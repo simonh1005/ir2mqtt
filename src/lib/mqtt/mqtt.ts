@@ -1,22 +1,43 @@
 import mqtt from "async-mqtt";
+import EventEmitter from "node:events";
 
-export async function subscribe(brokerUrl: String, topic: string) {
-  const client = mqtt.connect(brokerUrl);
+export async function subscribe(
+  brokerUrl: String,
+  topic: string
+): Promise<MqttConnection> {
+  const client = await mqtt.connectAsync(brokerUrl);
 
-  client.on("connect", async function () {
-    
-      var granted = await client.subscribe(topic);
-      console.log("Subscribed to " + granted[0].topic);
+  var granted = await client.subscribe(topic);
 
-      client.on("message", function (topic, message) {
-        // message is Buffer
-        try {
-          console.log(message.toString());
-          client.end();
-        } catch (e) {
-          console.error("Error while receiving message");
-        }
-        
-      });      
+  console.log("Subscribed to " + granted[0].topic);
+
+  client.on("message", function (topic, message) {
+    // message is Buffer
+    try {
+      console.log(message.toString());
+    } catch (e) {
+      console.error("Error while receiving message");
+    }
   });
+
+  return Promise.resolve(new MqttConnection(client, topic));
+}
+
+export class MqttConnection {
+  client: mqtt.AsyncMqttClient;
+  topic: string;
+
+  constructor(client: mqtt.AsyncMqttClient, topic: string) {
+    this.client = client;
+    this.topic = topic;
+  }
+
+  async sendMessage(message: string) {
+    console.log("Sending message:" + message);
+    await this.client.publish(this.topic, message);
+  }
+
+  getEmitter(): EventEmitter{
+    return this.client;
+  }
 }

@@ -6,6 +6,7 @@ const app = express();
 import { HttpError, ErrorType } from "./lib/error.js";
 
 import { strict as assert} from 'assert';
+import { start } from "./lib/ir2mqtt";
 
 app.use(express.json());
 
@@ -42,7 +43,9 @@ async function init(){
     try{
         assert(process.env.BROKER_URL, "No BROKER_URL specified");
         assert(process.env.TOPIC, "No BROKER_URL specified");
-        const mqttClient = subscribe(process.env.BROKER_URL!, process.env.TOPIC!)
+        //const mqttConnection = await subscribe(process.env.BROKER_URL!, process.env.TOPIC!)
+        //mqttConnection.sendMessage("This message is pusblished by a Key event");
+        start(process.env.BROKER_URL!, process.env.TOPIC!);
     } catch(e){
         console.error(e)
     }

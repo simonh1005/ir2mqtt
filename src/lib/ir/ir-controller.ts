@@ -1,13 +1,47 @@
-/* import express = require("express");
-let inputEvent = require('input-event');
+import EventEmitter from "node:events";
+import { exec } from "child_process";
+const inputEvent = require("input-event");
 
-let router = express.Router();
+export function listen(): IrConnection {
+  let input = new inputEvent("event0");
+  return new IrConnection(input);
+}
 
-let input = new inputEvent('event0')
+export class IrConnection {
+  irInput;
+  //onKeyPress: EventEmitter;
+  constructor(inputEvent: EventEmitter) {
+    this.irInput = inputEvent;
+    //this.onKeyPress = new EventEmitter();
+  }
 
-router.get("/button/:button", async function (req, res, next) {
+  getEmitter(): EventEmitter {
+    return this.irInput;
+  }
 
-});
+  sendIrCommand() {
+    exec(`ir-ctl -d /dev/lirc-tx -S rc5:0x1234`);
+  }
+}
 
-module.exports = router;
- */
+export interface IrEvent {
+  timeS: number; // Timestamp ( Seconds part )
+  timeMS: number; // Timestamp ( Microseconds part )
+  type: string; // relative movement
+  code: number;
+  value: number; // backward
+  axis: number; // Mouse wheel
+  dev: string;
+}
+
+`
+{ 
+    timeS: 1382214166,  // Timestamp ( Seconds part )
+    timeMS: 193255,  // Timestamp ( Microseconds part )
+    type: 'rel',  // relative movement
+    code: 8,
+    value: -1,  // backward
+    axis: 'REL_WHEEL',  // Mouse wheel
+    dev: 'event0' 
+  }
+`;
