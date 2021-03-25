@@ -1,6 +1,12 @@
 import EventEmitter from "node:events";
 import { exec } from "child_process";
+
+var eventsIntercept = require("events-intercept");
+
 const InputEvent = require("input-event");
+const keyMap = require("./keyboard-code.json");
+//import * as keyMap from './keyboard-code.json';
+import assert from "assert";
 
 export function listen(): IrConnection {
   let input = new InputEvent.Keyboard(new InputEvent("/dev/input/event0"));
@@ -11,7 +17,8 @@ export class IrConnection {
   irInput;
   //onKeyPress: EventEmitter;
   constructor(inputEvent: EventEmitter) {
-    this.irInput = inputEvent;
+    this.irInput = eventsIntercept.patch(inputEvent);
+    this.irInput.intercept("keypress", handleIrEvent);
     //this.onKeyPress = new EventEmitter();
   }
 
@@ -24,24 +31,27 @@ export class IrConnection {
   }
 }
 
-export interface IrEvent {
-  timeS: number; // Timestamp ( Seconds part )
-  timeMS: number; // Timestamp ( Microseconds part )
-  type: string; // relative movement
-  code: number;
-  value: number; // backward
-  axis: number; // Mouse wheel
-  dev: string;
+function handleIrEvent(event: IrEvent, done: (p1:any, p2: any)=>void) {
+  event.name = getKeyName(event.code);
+  return done(null, event);
 }
 
-`
-{ 
-    timeS: 1382214166,  // Timestamp ( Seconds part )
-    timeMS: 193255,  // Timestamp ( Microseconds part )
-    type: 'rel',  // relative movement
-    code: 8,
-    value: -1,  // backward
-    axis: 'REL_WHEEL',  // Mouse wheel
-    dev: 'event0' 
-  }
-`;
+function getKeyName(code: string): string {
+  return keyMap[code];
+}
+
+interface RawIrEvent {
+  tssec: number; // Timestamp ( Seconds part )
+  tsusec: number; // Timestamp ( Microseconds part )
+  type: string; // relative movement
+  code: string; // Button, that is pressed
+  value: number;
+}
+
+export interface IrEvent extends RawIrEvent {
+  name?: string;
+}
+
+/*
+{ tssec: 1616690327, tsusec: 739244, type: 1, code: 103, value: 1 }
+*/
