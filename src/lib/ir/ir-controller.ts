@@ -14,10 +14,11 @@ export function listen(): IrConnection {
 }
 
 export class IrConnection {
-  irInput;
+  irInput: InterceptEmitter;
   //onKeyPress: EventEmitter;
   constructor(inputEvent: EventEmitter) {
-    this.irInput = eventsIntercept.patch(inputEvent);
+    this.irInput = inputEvent as InterceptEmitter;
+    eventsIntercept.patch(this.irInput);
     this.irInput.intercept("keypress", handleIrEvent);
     //this.onKeyPress = new EventEmitter();
   }
@@ -65,6 +66,9 @@ export interface IrEvent extends RawIrEvent {
   name?: string;
 }
 
+interface InterceptEmitter extends EventEmitter{
+  intercept: (eventType: string, callback:(arg: any, done: any) => void) => void
+}
 /*
 { tssec: 1616690327, tsusec: 739244, type: 1, code: 103, value: 1 }
 */
