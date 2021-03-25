@@ -4,8 +4,8 @@ import { exec } from "child_process";
 var eventsIntercept = require("events-intercept");
 
 const InputEvent = require("input-event");
-const keyMap = require("./keyboard-code.json");
-//import * as keyMap from './keyboard-code.json';
+//const keyMap = require("./keyboard-code.json");
+import * as rawKeyMap from './keyboard-code.json';
 import assert from "assert";
 
 export function listen(): IrConnection {
@@ -31,13 +31,26 @@ export class IrConnection {
   }
 }
 
+const keyMap = parseKeyMap(rawKeyMap);
+
+function parseKeyMap(obj: object): Map<string, string>{
+  let strMap = new Map<string, string>();
+
+  Object.entries(obj)
+
+  for (const [key, value] of Object.entries(obj)){
+    strMap.set(key, value);
+  }
+  return strMap;
+}
+
 function handleIrEvent(event: IrEvent, done: (p1:any, p2: any)=>void) {
   event.name = getKeyName(event.code);
   return done(null, event);
 }
 
-function getKeyName(code: string): string {
-  return keyMap[code];
+function getKeyName(code: string): string|undefined {
+  return keyMap.get(code);
 }
 
 interface RawIrEvent {

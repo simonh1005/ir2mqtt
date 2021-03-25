@@ -3,13 +3,18 @@ import { subscribe } from "./mqtt/mqtt";
 
 export async function start(brokerUrl: string, topic: string) {
   const mqttConnection = await subscribe(brokerUrl, topic);
-  const irConnection = listen();
+  try{
+    const irConnection = listen();
+    mqttConnection.getEmitter().on("message", function (topic, message) {
+      irConnection.sendIrCommand();
+    });
+  
+    irConnection.getEmitter().on("keypress", function (key) {
+      console.log(key);
+    });
+  } catch(e){
+    console.error(e);
+  }
 
-  mqttConnection.getEmitter().on("message", function (topic, message) {
-    irConnection.sendIrCommand();
-  });
-
-  irConnection.getEmitter().on("keypress", function (key) {
-    console.log(key);
-  });
+  
 }
