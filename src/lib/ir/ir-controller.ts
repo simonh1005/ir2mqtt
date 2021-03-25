@@ -1,9 +1,9 @@
 import EventEmitter from "node:events";
 import { exec } from "child_process";
-const inputEvent = require("input-event");
+const InputEvent = require("input-event");
 
 export function listen(): IrConnection {
-  let input = new inputEvent("event0");
+  let input = new InputEvent.Keyboard(new InputEvent("/dev/input/event0"));
   return new IrConnection(input);
 }
 
