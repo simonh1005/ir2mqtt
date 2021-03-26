@@ -42,11 +42,11 @@ process.on("uncaughtException", (err) => {
 
 async function init() {
   try {
-    assert(process.env.BROKER_URL, "No BROKER_URL specified");
-    assert(process.env.TOPIC, "No BROKER_URL specified");
-    //const mqttConnection = await subscribe(process.env.BROKER_URL!, process.env.TOPIC!)
-    //mqttConnection.sendMessage("This message is pusblished by a Key event");
-    start(process.env.BROKER_URL!, process.env.TOPIC!);
+    const mandatoryEnv = ["BROKER_URL", "TOPIC", "EVENT_DEVICE"];
+    mandatoryEnv.forEach((env) =>
+      assert(process.env[env], `Mandatory environement variable ${env} not specified`)
+    );
+    start(process.env.BROKER_URL!, process.env.TOPIC!, process.env.EVENT_DEVICE!);
   } catch (e) {
     console.error(e);
   }

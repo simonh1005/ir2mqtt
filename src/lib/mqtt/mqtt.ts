@@ -1,4 +1,5 @@
 import mqtt from "async-mqtt";
+import assert = require("assert")
 import EventEmitter from "node:events";
 
 export async function subscribe(
@@ -33,8 +34,14 @@ export class MqttConnection {
   }
 
   async sendMessage(message: string) {
-    console.log("Sending message:" + message);
-    await this.client.publish(this.topic, message);
+    try{
+      assert(typeof message === 'string', "Messages for MQTT-Library must be string-like")
+      console.log("Sending message:" + message);      
+      await this.client.publish(this.topic, message);
+    } catch(err){
+      console.error(err);
+    }
+    
   }
 
   getEmitter(): EventEmitter{

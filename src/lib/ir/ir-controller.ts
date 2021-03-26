@@ -9,10 +9,10 @@ import * as rawKeyMap from "./keyboard-code.json";
 import assert from "assert";
 import { mockEmitter, allowMockIr } from "./ir-mock-emitter";
 
-export function listen(): IrConnection {
+export function listen(device: string): IrConnection {
   let input: EventEmitter;
   try {
-    input = new InputEvent.Keyboard(new InputEvent("/dev/input/event0"));
+    input = new InputEvent.Keyboard(new InputEvent(device));
   } catch {
     console.warn("Could not connect to event-file. Will fallback to debug mode");
     allowMockIr();
