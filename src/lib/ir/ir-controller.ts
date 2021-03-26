@@ -9,27 +9,32 @@ import * as rawKeyMap from "./keyboard-code.json";
 import assert from "assert";
 import { mockEmitter, allowMockIr } from "./ir-mock-emitter";
 
-export function listen(device: string): IrConnection {
+export function listen(irDevice: string, lircDevice: string): IrConnection {
   let input: EventEmitter;
   try {
-    input = new InputEvent.Keyboard(new InputEvent(device));
+    input = new InputEvent.Keyboard(new InputEvent(irDevice));
   } catch {
-    console.warn("Could not connect to event-file. Will fallback to debug mode");
+    console.warn(
+      "Could not connect to event-file. Will fallback to debug mode"
+    );
     allowMockIr();
     input = mockEmitter;
   }
 
   // t.b.d: If input cannot be opened (p.e: on windows) got to debug mode and allow emulation of key-presses via HTTP
-  return new IrConnection(input);
+  return new IrConnection(input, lircDevice);
 }
 
 export class IrConnection {
   irInput: InterceptEmitter;
+  lircDevice: string;
   //onKeyPress: EventEmitter;
-  constructor(inputEvent: EventEmitter) {
+  constructor(inputEvent: EventEmitter, lircDevice: string) {
     this.irInput = inputEvent as InterceptEmitter;
     eventsIntercept.patch(this.irInput);
     this.irInput.intercept("keypress", handleIrEvent);
+    this.lircDevice = lircDevice;
+
     //this.onKeyPress = new EventEmitter();
   }
 
@@ -37,22 +42,37 @@ export class IrConnection {
     return this.irInput;
   }
 
-  sendIrCommand() {
-    exec(`ir-ctl -d /dev/lirc-tx -S rc5:0x1234`);
+  sendIrCommand(message: string) {
+    try{
+      assert(
+        typeof message === "string",
+        "Failed to send IR-command due to invalid input: " +
+          JSON.stringify(message)
+      );
+      let code = nameToCodeMap.get(message);
+      assert(code, "Invalid button name: " + message);
+      // Currently, sending is hardcoded to marantz, as no multi-protocol support is implemented
+      var protcol = "rc5";
+      exec(`ir-ctl -d ${this.lircDevice} -S ${protcol}:${code}`);
+    } catch(e){
+      console.error("Could not send IR command", e);
+    }
   }
 }
 
-const keyMap = parseKeyMap(rawKeyMap);
+const [codeToNameMap, nameToCodeMap] = parseKeyMap(rawKeyMap);
 
-function parseKeyMap(obj: object): Map<number, string> {
-  let strMap = new Map<number, string>();
+function parseKeyMap(obj: object): [Map<number, string>, Map<string, number>] {
+  let keyToValueMap = new Map<number, string>();
+  let valueToKeyMap = new Map<string, number>();
 
   Object.entries(obj);
 
   for (const [key, value] of Object.entries(obj)) {
-    strMap.set(parseInt(key), value);
+    keyToValueMap.set(parseInt(key), value);
+    valueToKeyMap.set(value, parseInt(key));
   }
-  return strMap;
+  return [keyToValueMap, valueToKeyMap];
 }
 
 function handleIrEvent(event: IrEvent, done: (p1: any, p2: any) => void) {
@@ -61,7 +81,7 @@ function handleIrEvent(event: IrEvent, done: (p1: any, p2: any) => void) {
 }
 
 export function getKeyName(code: number): string | undefined {
-  return keyMap.get(code);
+  return codeToNameMap.get(code);
 }
 
 export interface RawIrEvent {

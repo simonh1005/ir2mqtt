@@ -42,11 +42,11 @@ process.on("uncaughtException", (err) => {
 
 async function init() {
   try {
-    const mandatoryEnv = ["BROKER_URL", "TOPIC", "EVENT_DEVICE"];
+    const mandatoryEnv = ["BROKER_URL", "TOPIC", "EVENT_DEVICE", "LIRC_DEVICE"];
     mandatoryEnv.forEach((env) =>
       assert(process.env[env], `Mandatory environement variable ${env} not specified`)
     );
-    start(process.env.BROKER_URL!, process.env.TOPIC!, process.env.EVENT_DEVICE!);
+    start(process.env.BROKER_URL!, process.env.TOPIC!, process.env.EVENT_DEVICE!, process.env.LIRC_DEVICE!);
   } catch (e) {
     console.error(e);
   }

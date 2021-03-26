@@ -1,15 +1,15 @@
-import { listen } from "./ir/ir-controller";
+import { IrEvent, listen } from "./ir/ir-controller";
 import { subscribe } from "./mqtt/mqtt";
 
-export async function start(brokerUrl: string, topic: string, irDevice: string) {
+export async function start(brokerUrl: string, topic: string, irDevice: string, lircDevice: string) {
   const mqttConnection = await subscribe(brokerUrl, topic);
   try{
-    const irConnection = listen(irDevice);
+    const irConnection = listen(irDevice, lircDevice);
     mqttConnection.getEmitter().on("message", function (topic, message) {
-      irConnection.sendIrCommand();
+      irConnection.sendIrCommand(message);
     });
   
-    irConnection.getEmitter().on("keypress", function (key) {
+    irConnection.getEmitter().on("keypress", function (key: IrEvent) {
       mqttConnection.sendMessage(JSON.stringify(key));
     });
   } catch(e){
