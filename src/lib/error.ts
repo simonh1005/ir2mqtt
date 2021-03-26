@@ -10,7 +10,7 @@ export class HttpError {
     message: string;
     errorObject?: Error;
 
-    constructor(code: number, message: string, object: Error){
+    constructor(code: number, message: string, object?: Error){
     this.httpCode = code;
     this.message = message;
     this.errorObject = object;
