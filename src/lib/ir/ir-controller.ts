@@ -8,6 +8,7 @@ const InputEvent = require("input-event");
 import * as rawKeyMap from "./keyboard-code.json";
 import assert from "assert";
 import { mockEmitter, allowMockIr } from "./ir-mock-emitter";
+import { InterceptEmitter } from "../common/InterceptEmitter";
 
 export function listen(irDevice: string, lircDevice: string): IrConnection {
   let input: EventEmitter;
@@ -76,7 +77,7 @@ function parseKeyMap(obj: object): [Map<number, string>, Map<string, number>] {
 }
 
 function handleIrEvent(event: IrEvent, done: (p1: any, p2: any) => void) {
-  event.name = getKeyName(event.code);
+  event.key = getKeyName(event.code);
   return done(null, event);
 }
 
@@ -93,15 +94,7 @@ export interface RawIrEvent {
 }
 
 export interface IrEvent extends RawIrEvent {
-  name?: string;
+  key?: string;
 }
 
-interface InterceptEmitter extends EventEmitter {
-  intercept: (
-    eventType: string,
-    callback: (arg: any, done: any) => void
-  ) => void;
-}
-/*
-{ tssec: 1616690327, tsusec: 739244, type: 1, code: 103, value: 1 }
-*/
+
