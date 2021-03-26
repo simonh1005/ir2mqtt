@@ -8,7 +8,7 @@ export async function subscribe(
 ): Promise<MqttConnection> {
   const client = await mqtt.connectAsync(brokerUrl);
 
-  var granted = await client.subscribe(topic);
+  var granted = await client.subscribe(topic + "/transmitter");
 
   console.log("Subscribed to " + granted[0].topic);
 
@@ -30,7 +30,7 @@ export class MqttConnection {
 
   constructor(client: mqtt.AsyncMqttClient, topic: string) {
     this.client = client;
-    this.topic = topic;
+    this.topic = topic + "/receiver";
   }
 
   async sendMessage(message: string) {
