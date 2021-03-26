@@ -53,6 +53,7 @@ export class IrConnection {
       let code = nameToCodeMap.get(message);
       assert(code, "Invalid button name: " + message);
       // Currently, sending is hardcoded to marantz, as no multi-protocol support is implemented
+      console.log("Sending command", message);
       var protcol = "rc5";
       exec(`ir-ctl -d ${this.lircDevice} -S ${protcol}:${code}`);
     } catch(e){
