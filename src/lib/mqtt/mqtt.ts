@@ -1,6 +1,10 @@
 import mqtt from "async-mqtt";
-import assert = require("assert")
-import EventEmitter from "node:events";
+import assert = require("assert");
+
+var eventsIntercept = require("events-intercept");
+import { InterceptEmitter } from "../common/InterceptEmitter";
+
+var EventEmitter = require("events-intercept").EventEmitter;
 
 export async function subscribe(
   brokerUrl: String,
@@ -12,39 +16,39 @@ export async function subscribe(
 
   console.log("Subscribed to " + granted[0].topic);
 
-  client.on("message", function (topic, message) {
-    // message is Buffer
-    try {
-      console.log(message.toString());
-    } catch (e) {
-      console.error("Error while receiving message");
-    }
-  });
-
   return Promise.resolve(new MqttConnection(client, topic));
 }
 
 export class MqttConnection {
   client: mqtt.AsyncMqttClient;
+  emitter: InterceptEmitter;
   topic: string;
 
   constructor(client: mqtt.AsyncMqttClient, topic: string) {
     this.client = client;
     this.topic = topic + "/receiver";
+
+    this.emitter = new EventEmitter();
+    var connection = this;
+    client.on("message", function (topic, message) {
+      connection.emitter.emit("message", topic, message.toString()); // message is Buffer
+    });
   }
 
   async sendMessage(message: string) {
-    try{
-      assert(typeof message === 'string', "Messages for MQTT-Library must be string-like")
-      console.log("Sending message:" + message);      
+    try {
+      assert(
+        typeof message === "string",
+        "Messages for MQTT-Library must be string-like"
+      );
+      console.log("Sending message:" + message);
       await this.client.publish(this.topic, message);
-    } catch(err){
+    } catch (err) {
       console.error(err);
     }
-    
   }
 
-  getEmitter(): EventEmitter{
-    return this.client;
+  getEmitter(): InterceptEmitter {
+    return this.emitter;
   }
 }

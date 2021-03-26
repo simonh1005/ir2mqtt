@@ -6,7 +6,8 @@ export async function start(brokerUrl: string, topic: string, irDevice: string, 
   try{
     const irConnection = listen(irDevice, lircDevice);
     mqttConnection.getEmitter().on("message", function (topic, message) {
-      irConnection.sendIrCommand(message);
+      console.log(message);
+      irConnection.sendIrCommand(JSON.parse(message).key);
     });
   
     irConnection.getEmitter().on("keypress", function (key: IrEvent) {
