@@ -36,6 +36,7 @@
     "async-mqtt": "^2.6.1",
     "events-intercept": "^2.0.0",
     "express": "^4.17.1",
-    "input-event": "^1.2.6"
+    "input-event": "^1.2.6",
+    "toml": "^3.0.0"
   }
 }
