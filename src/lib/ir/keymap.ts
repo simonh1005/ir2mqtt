@@ -1,17 +1,26 @@
 var toml = require("toml");
 
 import fs from "fs";
+import { PathLike } from "fs";
 
-export async function getKeyMap(): Promise<Keymap> {
-  const rawMap = await fs.promises.readFile(process.env.TOML_PATH || "");
-  return new Keymap(rawMap.toString());
+export async function getKeyMap(TOML_PATH: PathLike): Promise<KeyMap> {
+  const rawMap = await fs.promises.readFile(
+    process.env.TOML_PATH || "",
+    "utf8"
+  );
+  return new Keymap(rawMap);
 }
 
-class Keymap {
+export interface KeyMap {
+  getName(protocol: string, code: string): string | undefined;
+  getScancode(protocol: string, keyName: string): string | undefined;
+}
+
+class Keymap implements KeyMap {
   codeMap: Map<scanCodeKey, string> = new Map();
   nameMap: Map<nameKey, string> = new Map();
   constructor(tomlString: string) {
-    let irKeyMap: IrKeyMap = toml(tomlString);
+    let irKeyMap: IrKeyMap = toml.parse(tomlString);
     irKeyMap.protocols.forEach((protocol: IrKeyMapProtocol) => {
       for (const [code, name] of Object.entries(protocol.scancodes)) {
         this.codeMap.set({ protocol: protocol.name, code: code }, name);

@@ -1,5 +1,6 @@
 import EventEmitter from "events";
 import { exec } from "child_process";
+import {getKeyMap} from "./keymap";
 
 var eventsIntercept = require("events-intercept");
 
@@ -9,9 +10,10 @@ import * as rawKeyMap from "./keyboard-code.json";
 import assert from "assert";
 import { mockEmitter, allowMockIr } from "./ir-mock-emitter";
 import { InterceptEmitter } from "../common/InterceptEmitter";
+import { PathLike } from "fs";
 
-export function listen(irDevice: string, lircDevice: string): IrConnection {
-  let input: EventEmitter;
+export async function init(irDevice: string, lircDevice: string, tomlPath: PathLike): Promise<IrConnection> {
+  let input: EventEmitter; 
   try {
     input = new InputEvent.Keyboard(new InputEvent(irDevice));
   } catch {
@@ -20,6 +22,12 @@ export function listen(irDevice: string, lircDevice: string): IrConnection {
     );
     allowMockIr();
     input = mockEmitter;
+  }
+
+  try{
+    const keyMap = await getKeyMap(tomlPath);
+  } catch(e){
+    console.error("Could not initialize Keymap -> Will not be able to send IR-commands")
   }
 
   // t.b.d: If input cannot be opened (p.e: on windows) got to debug mode and allow emulation of key-presses via HTTP
@@ -50,7 +58,7 @@ export class IrConnection {
         "Failed to send IR-command due to invalid input: " +
           JSON.stringify(message)
       );
-      let code = nameToCodeMap.get(message);
+      let code = nameToEventCodeMap.get(message);
       assert(code, "Invalid button name: " + message);
       // Currently, sending is hardcoded to marantz, as no multi-protocol support is implemented
       console.log("Sending command", message);
@@ -62,13 +70,12 @@ export class IrConnection {
   }
 }
 
-const [codeToNameMap, nameToCodeMap] = parseKeyMap(rawKeyMap);
+const [eventCodeToNameMap, nameToEventCodeMap] = parseKeyMap(rawKeyMap);
 
 function parseKeyMap(obj: object): [Map<number, string>, Map<string, number>] {
   let keyToValueMap = new Map<number, string>();
   let valueToKeyMap = new Map<string, number>();
-
-  Object.entries(obj);
+  
 
   for (const [key, value] of Object.entries(obj)) {
     keyToValueMap.set(parseInt(key), value);
@@ -83,7 +90,7 @@ function handleIrEvent(event: IrEvent, done: (p1: any, p2: any) => void) {
 }
 
 export function getKeyName(code: number): string | undefined {
-  return codeToNameMap.get(code);
+  return eventCodeToNameMap.get(code);
 }
 
 export interface RawIrEvent {
