@@ -20,8 +20,10 @@ export interface KeyMap {
 class Keymap implements KeyMap {
   codeMap: Map<string, string> = new Map();
   nameMap: Map<string, string> = new Map();
+  
   constructor(tomlString: string) {
     let irKeyMap: IrKeyMap = toml.parse(tomlString);
+    if(!isIrKeyMap(irKeyMap)) throw new Error("The given TOML file is not a valid IR-Keymap configuration");
     irKeyMap.protocols.forEach((protocol: IrKeyMapProtocol) => {
       for (const [code, name] of Object.entries(protocol.scancodes)) {
         this.codeMap.set(
@@ -81,6 +83,10 @@ function isNameKey(object: any): object is NameKey {
 
 interface IrKeyMap {
   protocols: IrKeyMapProtocol[];
+}
+
+function isIrKeyMap(object: any): object is IrKeyMap {
+  return object.protocols && object.protocols[0].name && object.protocols[0].scancodes;
 }
 
 interface IrKeyMapProtocol {
