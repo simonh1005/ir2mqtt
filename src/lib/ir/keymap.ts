@@ -2,7 +2,6 @@ var toml = require("toml");
 
 import fs from "fs";
 import { PathLike } from "fs";
-import { isDeepStrictEqual } from "node:util";
 
 export async function getKeyMap(TOML_PATH: PathLike): Promise<KeyMap> {
   const rawMap = await fs.promises.readFile(

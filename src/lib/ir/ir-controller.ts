@@ -1,6 +1,6 @@
 import EventEmitter from "events";
 import { exec } from "child_process";
-import {getKeyMap} from "./keymap";
+import { getKeyMap, KeyMap } from "./keymap";
 
 var eventsIntercept = require("events-intercept");
 
@@ -12,8 +12,12 @@ import { mockEmitter, allowMockIr } from "./ir-mock-emitter";
 import { InterceptEmitter } from "../common/InterceptEmitter";
 import { PathLike } from "fs";
 
-export async function init(irDevice: string, lircDevice: string, tomlPath: PathLike): Promise<IrConnection> {
-  let input: EventEmitter; 
+export async function init(
+  irDevice: string,
+  lircDevice: string,
+  tomlPath: PathLike
+): Promise<IrConnection> {
+  let input: EventEmitter;
   try {
     input = new InputEvent.Keyboard(new InputEvent(irDevice));
   } catch {
@@ -24,26 +28,30 @@ export async function init(irDevice: string, lircDevice: string, tomlPath: PathL
     input = mockEmitter;
   }
 
-  try{
+  try {
     const keyMap = await getKeyMap(tomlPath);
-  } catch(e){
-    console.error("Could not initialize Keymap -> Will not be able to send IR-commands")
+    return new IrConnection(input, lircDevice, keyMap);
+  } catch (e) {
+    throw console.error(
+      "Could not initialize Keymap -> Will not be able to send IR-commands"
+    );
   }
 
   // t.b.d: If input cannot be opened (p.e: on windows) got to debug mode and allow emulation of key-presses via HTTP
-  return new IrConnection(input, lircDevice);
 }
 
 export class IrConnection {
   irInput: InterceptEmitter;
   lircDevice: string;
+  keyMap: KeyMap;
+
   //onKeyPress: EventEmitter;
-  constructor(inputEvent: EventEmitter, lircDevice: string) {
+  constructor(inputEvent: EventEmitter, lircDevice: string, keyMap: KeyMap) {
     this.irInput = inputEvent as InterceptEmitter;
     eventsIntercept.patch(this.irInput);
     this.irInput.intercept("keypress", handleIrEvent);
     this.lircDevice = lircDevice;
-
+    this.keyMap = keyMap;
     //this.onKeyPress = new EventEmitter();
   }
 
@@ -51,20 +59,23 @@ export class IrConnection {
     return this.irInput;
   }
 
-  sendIrCommand(message: string) {
-    try{
+  sendIrCommand(key_name: string) {
+    try {
       assert(
-        typeof message === "string",
+        typeof key_name === "string",
         "Failed to send IR-command due to invalid input: " +
-          JSON.stringify(message)
+          JSON.stringify(key_name)
       );
-      let code = nameToEventCodeMap.get(message);
-      assert(code, "Invalid button name: " + message);
+      /* let code = nameToEventCodeMap.get(message);
+       */
+      let code = this.keyMap.getScancode("rc-5", key_name);
+      assert(code, "Invalid button name: " + key_name);
       // Currently, sending is hardcoded to marantz, as no multi-protocol support is implemented
-      console.log("Sending command", message);
+      console.log("Sending command", key_name);
       var protcol = "rc5";
       exec(`ir-ctl -d ${this.lircDevice} -S ${protcol}:${code}`);
-    } catch(e){
+      // This logic tries to send with and Event-Code. But it must use a keymap-Code instead!
+    } catch (e) {
       console.error("Could not send IR command", e);
     }
   }
@@ -75,7 +86,6 @@ const [eventCodeToNameMap, nameToEventCodeMap] = parseKeyMap(rawKeyMap);
 function parseKeyMap(obj: object): [Map<number, string>, Map<string, number>] {
   let keyToValueMap = new Map<number, string>();
   let valueToKeyMap = new Map<string, number>();
-  
 
   for (const [key, value] of Object.entries(obj)) {
     keyToValueMap.set(parseInt(key), value);
@@ -104,5 +114,3 @@ export interface RawIrEvent {
 export interface IrEvent extends RawIrEvent {
   key?: string;
 }
-
-
