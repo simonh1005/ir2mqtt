@@ -2,6 +2,7 @@ var toml = require("toml");
 
 import fs from "fs";
 import { PathLike } from "fs";
+import { isDeepStrictEqual } from "node:util";
 
 export async function getKeyMap(TOML_PATH: PathLike): Promise<KeyMap> {
   const rawMap = await fs.promises.readFile(
@@ -17,41 +18,65 @@ export interface KeyMap {
 }
 
 class Keymap implements KeyMap {
-  codeMap: Map<scanCodeKey, string> = new Map();
-  nameMap: Map<nameKey, string> = new Map();
+  codeMap: Map<string, string> = new Map();
+  nameMap: Map<string, string> = new Map();
   constructor(tomlString: string) {
     let irKeyMap: IrKeyMap = toml.parse(tomlString);
     irKeyMap.protocols.forEach((protocol: IrKeyMapProtocol) => {
       for (const [code, name] of Object.entries(protocol.scancodes)) {
-        this.codeMap.set({ protocol: protocol.name, code: code }, name);
-        this.nameMap.set({ protocol: protocol.name, name: name }, code);
+        this.codeMap.set(
+          generateKey({ protocol: protocol.variant, code: code }),
+          name
+        );
+        this.nameMap.set(
+          generateKey({ protocol: protocol.variant, name: name }),
+          code
+        );
       }
     });
   }
 
   getName(protocol: string, code: string): string | undefined {
-    return this.codeMap.get({
-      protocol: protocol,
-      code: code,
-    });
+    return this.codeMap.get(
+      generateKey({
+        protocol: protocol,
+        code: code,
+      })
+    );
   }
 
   getScancode(protocol: string, keyName: string): string | undefined {
-    return this.nameMap.get({
-      protocol: protocol,
-      name: keyName,
-    });
+    return this.nameMap.get(
+      generateKey({
+        protocol: protocol,
+        name: keyName,
+      })
+    );
   }
 }
 
-interface scanCodeKey {
+function generateKey(object: ScanCodeKey | NameKey): string {
+  if (isScanCodeKey(object)) return object.protocol + object.code;
+  if (isNameKey(object)) return object.protocol + object.name;
+  throw new Error("Object specified is neither ScanCode, nor NameKey");
+}
+
+interface ScanCodeKey {
   protocol: string;
   code: string;
 }
 
-interface nameKey {
+function isScanCodeKey(object: any): object is ScanCodeKey {
+  return object.protocol && object.code;
+}
+
+interface NameKey {
   protocol: string;
   name: string;
+}
+
+function isNameKey(object: any): object is NameKey {
+  return object.protocol && object.name;
 }
 
 interface IrKeyMap {
