@@ -20,9 +20,9 @@ export async function init(
   let input: EventEmitter;
   try {
     input = new InputEvent.Keyboard(new InputEvent(irDevice));
-  } catch {
+  } catch(err) {
     console.warn(
-      "Could not connect to event-file. Will fallback to debug mode"
+      "Could not connect to event-file. Will fallback to debug mode. Error was: " + err
     );
     allowMockIr();
     input = mockEmitter;
