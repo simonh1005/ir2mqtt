@@ -69,12 +69,11 @@ export class IrConnection {
       /* let code = nameToEventCodeMap.get(message);
        */
       let code = this.keyMap.getScancode("rc-5", key_name);
-      assert(code, "Invalid button name: " + key_name);
+      assert(code, "Invalid button name: " + key_name + "");
       // Currently, sending is hardcoded to marantz, as no multi-protocol support is implemented
-      console.log("Sending command", key_name);
       var protcol = "rc5";
+      console.log("Sending command", key_name + "( " + `ir-ctl -d ${this.lircDevice} -S ${protcol}:${code}` + " )");
       exec(`ir-ctl -d ${this.lircDevice} -S ${protcol}:${code}`);
-      // This logic tries to send with and Event-Code. But it must use a keymap-Code instead!
     } catch (e) {
       console.error("Could not send IR command", e);
     }
