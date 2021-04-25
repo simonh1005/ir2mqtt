@@ -41,6 +41,14 @@ describe("Getting Names by Scancode", () => {
     expect(map.getName("rc-5", "0x1010")).toBe("KEY_VOLUMEUP");
   });
 
+  it("it should return KEY_TUNER for 0x113f0a and variant rc-5x-20", async () => {
+    expect(map.getName("rc-5x-20", "0x113f0a")).toBe("KEY_TUNER");
+  });
+
+  it("it should return undefined, if protocol instead of variant is defined", async () => {
+    expect(map.getName("rc-5a", "0x113f0a")).toBe(undefined);
+  });
+
   it("it should return undefined for unknown scancode", async () => {
     expect(map.getName("q", "a")).toBe(undefined);
   });
@@ -50,18 +58,19 @@ describe("Getting Scancodes by Name", () => {
   it("it should return 0x1010 for name KEY_VOLUMEUP", async () => {
     expect(map.getScancode("rc-5", "KEY_VOLUMEUP")).toBe("0x1010");
   });
+  
+  it("it should return 0x113f0a for KEY_TUNER and variant rc-5x-20", async () => {
+    expect(map.getScancode("rc-5x-20", "KEY_TUNER")).toBe("0x113f0a");
+  });
+  
+  it("it should return undefined, if protocol instead of variant is defined", async () => {
+    expect(map.getScancode("rc-5a", "KEY_TUNER")).toBe(undefined);
+  });
 
   it("it should return undefined for unknown name", async () => {
     expect(map.getScancode("q", "a")).toBe(undefined);
   });
 
-  it("it should return undefined, if protocol instead of variant is defined", async () => {
-    expect(map.getScancode("rc-5a", "a")).toBe(undefined);
-  });
-
-  it("it should return 0x113f0a for KEY_TUNER and variant rc-5x-20", async () => {
-    expect(map.getScancode("rc-5a", "a")).toBe(undefined);
-  });
 });
 
 it("it should provide a good error message when toml has invalid format", async () => {
