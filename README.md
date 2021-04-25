@@ -24,6 +24,13 @@ To see all available env params, see the `.env.defaults` file
 ## Usage
 
 When the server is startet, you can communicate with it via MQTT
+Messages can be sent to `<my-tpoic-path>/transmitter` and should look like this:
+```json
+{
+  "key": "KEY_POWER",
+  "protocol": "rc5-variant"
+}
+```
 
 ### Receive IR-Events
 

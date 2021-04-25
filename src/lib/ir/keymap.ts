@@ -37,19 +37,19 @@ class Keymap implements KeyMap {
     });
   }
 
-  getName(protocol: string, code: string): string | undefined {
+  getName(protocolVariant: string, code: string): string | undefined {
     return this.codeMap.get(
       generateKey({
-        protocol: protocol,
+        protocol: protocolVariant,
         code: code,
       })
     );
   }
 
-  getScancode(protocol: string, keyName: string): string | undefined {
+  getScancode(protocolVariant: string, keyName: string): string | undefined {
     return this.nameMap.get(
       generateKey({
-        protocol: protocol,
+        protocol: protocolVariant,
         name: keyName,
       })
     );

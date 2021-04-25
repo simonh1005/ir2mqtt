@@ -59,21 +59,19 @@ export class IrConnection {
     return this.irInput;
   }
 
-  sendIrCommand(key_name: string) {
+  sendIrCommand(key_name: string, protocolVariant?: string) {
     try {
       assert(
         typeof key_name === "string",
         "Failed to send IR-command due to invalid input: " +
           JSON.stringify(key_name)
       );
-      /* let code = nameToEventCodeMap.get(message);
-       */
-      let code = this.keyMap.getScancode("rc-5", key_name);
+      if(!protocolVariant) protocolVariant = "rc-5" //downwards compatibility of API
+      let code = this.keyMap.getScancode(protocolVariant, key_name);
       assert(code, "Invalid button name: " + key_name + "");
-      // Currently, sending is hardcoded to marantz, as no multi-protocol support is implemented
-      var protcol = "rc5";
-      console.log("Sending command", key_name + "( " + `ir-ctl -d ${this.lircDevice} -S ${protcol}:${code}` + " )");
-      exec(`ir-ctl -d ${this.lircDevice} -S ${protcol}:${code}`);
+      
+      console.log("Sending command", key_name + "( " + `ir-ctl -d ${this.lircDevice} -S ${protocolVariant}:${code}` + " )");
+      exec(`ir-ctl -d ${this.lircDevice} -S ${protocolVariant}:${code}`);
     } catch (e) {
       console.error("Could not send IR command", e);
     }

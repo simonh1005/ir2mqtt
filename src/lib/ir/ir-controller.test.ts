@@ -40,9 +40,13 @@ describe("Test Transmitting", () => {
   });
 
   it("it should correctly handle IR-commands", () => {
-    //expect(getKeyName(103)).toBe("KEY_UP");
+    connection.sendIrCommand("KEY_RESERVED", "my-Variant");
+    expect(exec).toBeCalledWith("ir-ctl -d lircDevice -S my-Variant:0x1010");
+  });
+
+  it("it should correctly fall back to rc5, if no variant specified", () => {
     connection.sendIrCommand("KEY_RESERVED");
-    expect(exec).toBeCalledWith("ir-ctl -d lircDevice -S rc5:0x1010");
+    expect(exec).toBeCalledWith("ir-ctl -d lircDevice -S rc-5:0x1010");
   });
 
   /*  it("it should throw an exception when invalid key-name is passed", () => {
