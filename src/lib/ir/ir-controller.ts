@@ -22,7 +22,7 @@ export async function init(
     input = new InputEvent.Keyboard(new InputEvent(irDevice));
   } catch(err) {
     console.warn(
-      "Could not connect to event-file. Will fallback to debug mode. Error was: " + err
+      "Could not connect to event-file. Will fallback to debug mode. Error was: ", err
     );
     allowMockIr();
     input = mockEmitter;
@@ -33,7 +33,7 @@ export async function init(
     return new IrConnection(input, lircDevice, keyMap);
   } catch (e) {
     throw console.error(
-      "Could not initialize Keymap -> Will not be able to send IR-commands"
+      "Could not initialize Keymap -> Will not be able to send IR-commands", e
     );
   }
 
