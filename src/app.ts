@@ -14,6 +14,8 @@ app.use(express.json());
 
 app.use("/debug", debugRoute);
 
+require( 'console-stamp' )( console );
+
 //Error Middleware
 app.use(function (err: Error, req: Request, res: Response, next: NextFunction) {
   var customError: HttpError = HttpError.createError(undefined, undefined, err);
