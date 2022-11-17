@@ -11,6 +11,7 @@ import assert from "assert";
 import { mockEmitter, allowMockIr } from "./ir-mock-emitter";
 import { InterceptEmitter } from "../common/InterceptEmitter";
 import { PathLike } from "fs";
+import { ConnectionStatus } from "../common/ConnectionStatus";
 
 export async function init(
   irDevice: string,
@@ -18,22 +19,26 @@ export async function init(
   tomlPath: PathLike
 ): Promise<IrConnection> {
   let input: EventEmitter;
+  let status: ConnectionStatus = ConnectionStatus.healthy;
   try {
     input = new InputEvent.Keyboard(new InputEvent(irDevice));
-  } catch(err) {
+  } catch (err) {
     console.warn(
-      "Could not connect to event-file. Will fallback to debug mode. Error was: ", err
+      "Could not connect to event-file. Will fallback to debug mode. Error was: ",
+      err
     );
     allowMockIr();
     input = mockEmitter;
+    status = ConnectionStatus.debugOnly;
   }
 
   try {
     const keyMap = await getKeyMap(tomlPath);
-    return new IrConnection(input, lircDevice, keyMap);
+    return new IrConnection(input, lircDevice, keyMap, status);
   } catch (e) {
     throw console.error(
-      "Could not initialize Keymap -> Will not be able to send IR-commands", e
+      "Could not initialize Keymap -> Will not be able to send IR-commands",
+      e
     );
   }
 
@@ -44,19 +49,30 @@ export class IrConnection {
   irInput: InterceptEmitter;
   lircDevice: string;
   keyMap: KeyMap;
+  status: ConnectionStatus;
 
   //onKeyPress: EventEmitter;
-  constructor(inputEvent: EventEmitter, lircDevice: string, keyMap: KeyMap) {
+  constructor(
+    inputEvent: EventEmitter,
+    lircDevice: string,
+    keyMap: KeyMap,
+    status: ConnectionStatus
+  ) {
     this.irInput = inputEvent as InterceptEmitter;
     eventsIntercept.patch(this.irInput);
     this.irInput.intercept("keypress", handleIrEvent);
     this.lircDevice = lircDevice;
     this.keyMap = keyMap;
+    this.status = status;
     //this.onKeyPress = new EventEmitter();
   }
 
   getEmitter(): EventEmitter {
     return this.irInput;
+  }
+
+  getStatus(): ConnectionStatus {
+    return this.status;
   }
 
   sendIrCommand(key_name: string, protocolVariant?: string) {
@@ -66,11 +82,17 @@ export class IrConnection {
         "Failed to send IR-command due to invalid input: " +
           JSON.stringify(key_name)
       );
-      if(!protocolVariant) protocolVariant = "rc-5" //downwards compatibility of API
+      if (!protocolVariant) protocolVariant = "rc-5"; //downwards compatibility of API
       let code = this.keyMap.getScancode(protocolVariant, key_name);
       assert(code, "Invalid button name: " + key_name + "");
-      
-      console.log("Sending command", key_name + "( " + `ir-ctl -d ${this.lircDevice} -S ${protocolVariant}:${code}` + " )");
+
+      console.log(
+        "Sending command",
+        key_name +
+          "( " +
+          `ir-ctl -d ${this.lircDevice} -S ${protocolVariant}:${code}` +
+          " )"
+      );
       exec(`ir-ctl -d ${this.lircDevice} -S ${protocolVariant}:${code}`);
     } catch (e) {
       console.error("Could not send IR command", e);

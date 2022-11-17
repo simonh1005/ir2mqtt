@@ -2,6 +2,7 @@ import EventEmitter from "events";
 import { getKeyName, IrConnection, init } from "./ir-controller";
 import { exec } from "child_process";
 import { getKeyMap, KeyMap } from "./keymap";
+import { ConnectionStatus } from "../common/ConnectionStatus";
 
 describe("Test Key to name resolution", () => {
   it("it should return KEY_UP for code 103", () => {
@@ -15,7 +16,7 @@ describe("Test Transmitting", () => {
   let connection: IrConnection;
   let testEmitter = new EventEmitter();
 
-  beforeAll(async () => {    
+  beforeAll(async () => {
     try {
       let mockKeyMap = {
         getName: () => "KEY_VOLUMEUP",
@@ -33,7 +34,12 @@ describe("Test Transmitting", () => {
     `
       );
 
-      connection = new IrConnection(testEmitter, "lircDevice", mockKeyMap);
+      connection = new IrConnection(
+        testEmitter,
+        "lircDevice",
+        mockKeyMap,
+        ConnectionStatus.healthy
+      );
     } catch (e) {
       console.error(e);
     }
