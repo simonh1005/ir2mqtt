@@ -9,12 +9,14 @@ import { strict as assert } from "assert";
 import { start } from "./lib/ir2mqtt";
 
 const debugRoute = require("./routes/debug/ir/ir-debug");
+const healthRoute = require("./routes/health/health");
 
 app.use(express.json());
 
 app.use("/debug", debugRoute);
+app.use("/health", healthRoute);
 
-require( 'console-stamp' )( console );
+require("console-stamp")(console);
 
 //Error Middleware
 app.use(function (err: Error, req: Request, res: Response, next: NextFunction) {
@@ -44,11 +46,26 @@ process.on("uncaughtException", (err) => {
 
 async function init() {
   try {
-    const mandatoryEnv = ["BROKER_URL", "TOPIC", "EVENT_DEVICE", "LIRC_DEVICE", "TOML_PATH"];
+    const mandatoryEnv = [
+      "BROKER_URL",
+      "TOPIC",
+      "EVENT_DEVICE",
+      "LIRC_DEVICE",
+      "TOML_PATH",
+    ];
     mandatoryEnv.forEach((env) =>
-      assert(process.env[env], `Mandatory environement variable ${env} not specified`)
+      assert(
+        process.env[env],
+        `Mandatory environement variable ${env} not specified`
+      )
     );
-    start(process.env.BROKER_URL!, process.env.TOPIC!, process.env.EVENT_DEVICE!, process.env.LIRC_DEVICE!, process.env.TOML_PATH!);
+    start(
+      process.env.BROKER_URL!,
+      process.env.TOPIC!,
+      process.env.EVENT_DEVICE!,
+      process.env.LIRC_DEVICE!,
+      process.env.TOML_PATH!
+    );
   } catch (e) {
     console.error(e);
   }

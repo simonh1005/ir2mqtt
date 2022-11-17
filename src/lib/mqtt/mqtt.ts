@@ -1,5 +1,6 @@
 import mqtt from "async-mqtt";
 import assert = require("assert");
+import { ConnectionStatus } from "../common/ConnectionStatus";
 
 var eventsIntercept = require("events-intercept");
 import { InterceptEmitter } from "../common/InterceptEmitter";
@@ -23,11 +24,12 @@ export class MqttConnection {
   client: mqtt.AsyncMqttClient;
   emitter: InterceptEmitter;
   topic: string;
+  status: ConnectionStatus;
 
   constructor(client: mqtt.AsyncMqttClient, topic: string) {
     this.client = client;
     this.topic = topic + "/receiver";
-
+    this.status = ConnectionStatus.healthy; //tbd: Do some actuall error handling and set to different state, when connection drops
     this.emitter = new EventEmitter();
     var connection = this;
     client.on("message", function (topic, message) {
@@ -50,5 +52,8 @@ export class MqttConnection {
 
   getEmitter(): InterceptEmitter {
     return this.emitter;
+  }
+  getStatus(): ConnectionStatus {
+    return this.status;
   }
 }
