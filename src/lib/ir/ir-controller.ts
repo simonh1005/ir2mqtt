@@ -1,5 +1,9 @@
 import EventEmitter from "events";
-import { exec } from "child_process";
+//import { exec } from "child_process";
+
+const util = require("util");
+const execPromise = util.promisify(require("child_process").exec);
+
 import { getKeyMap, KeyMap } from "./keymap";
 
 var eventsIntercept = require("events-intercept");
@@ -75,7 +79,7 @@ export class IrConnection {
     return this.status;
   }
 
-  sendIrCommand(key_name: string, protocolVariant?: string) {
+  async sendIrCommand(key_name: string, protocolVariant?: string) {
     try {
       assert(
         typeof key_name === "string",
@@ -93,8 +97,12 @@ export class IrConnection {
           `ir-ctl -d ${this.lircDevice} -S ${protocolVariant}:${code}` +
           " )"
       );
-      exec(`ir-ctl -d ${this.lircDevice} -S ${protocolVariant}:${code}`);
+      await execPromise(
+        `ir-ctl -d ${this.lircDevice} -S ${protocolVariant}:${code}`
+      );
+      this.status = ConnectionStatus.healthy;
     } catch (e) {
+      this.status = ConnectionStatus.error;
       console.error("Could not send IR command", e);
     }
   }
