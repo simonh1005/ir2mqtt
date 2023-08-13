@@ -8,7 +8,7 @@ This application consists of an MQTT-client and a small library that is able to 
 
 Install dependencies and compile the application
 
-``` bash
+```bash
 npm install //onm productions add the --production flag
 npm run compile
 
@@ -25,10 +25,12 @@ To see all available env params, see the `.env.defaults` file
 
 When the server is startet, you can communicate with it via MQTT
 Messages can be sent to `<my-tpoic-path>/transmitter` and should look like this:
+
 ```json
 {
   "key": "KEY_POWER",
-  "protocol": "rc5-variant"
+  "protocol": "rc5-variant",
+  "repreats": 1
 }
 ```
 

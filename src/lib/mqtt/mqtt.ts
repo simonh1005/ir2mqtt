@@ -2,10 +2,19 @@ import mqtt from "async-mqtt";
 import assert = require("assert");
 import { ConnectionStatus } from "../common/ConnectionStatus";
 
-var eventsIntercept = require("events-intercept");
 import { InterceptEmitter } from "../common/InterceptEmitter";
 
 var EventEmitter = require("events-intercept").EventEmitter;
+
+export interface MqttIrMessage {
+  key: string;
+  protocol?: string;
+  repeats?: number;
+}
+
+function isMqttIrMessage(message: object): message is MqttIrMessage {
+  return "key" in message;
+}
 
 export async function subscribe(
   brokerUrl: String,
@@ -33,7 +42,12 @@ export class MqttConnection {
     this.emitter = new EventEmitter();
     var connection = this;
     client.on("message", function (topic, message) {
-      connection.emitter.emit("message", topic, message.toString()); // message is Buffer
+      const irMessage = JSON.parse(message.toString());
+      if (isMqttIrMessage(irMessage)) {
+        connection.emitter.emit("message", topic, irMessage); // message is Buffer
+      } else {
+        console.error(`Ignoring invalid Message: ${message}`);
+      }
     });
   }
 
