@@ -42,11 +42,15 @@ export class MqttConnection {
     this.emitter = new EventEmitter();
     var connection = this;
     client.on("message", function (topic, message) {
-      const irMessage = JSON.parse(message.toString());
-      if (isMqttIrMessage(irMessage)) {
-        connection.emitter.emit("message", topic, irMessage); // message is Buffer
-      } else {
-        console.error(`Ignoring invalid Message: ${message}`);
+      try {
+        const irMessage = JSON.parse(message.toString());
+        if (isMqttIrMessage(irMessage)) {
+          connection.emitter.emit("message", topic, irMessage); // message is Buffer
+        } else {
+          console.error(`Ignoring invalid Message: ${message}`);
+        }
+      } catch (e) {
+        console.error(`Could not parse message as JSON. Ignoring: ${message}`);
       }
     });
   }
