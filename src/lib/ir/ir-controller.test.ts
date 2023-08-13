@@ -50,12 +50,15 @@ describe("Test Transmitting", () => {
     expect(exec).toBeCalledWith("ir-ctl -d lircDevice -S my-Variant:0x1010");
   });
 
+  it("it should correctly repeat IR-commands", () => {
+    connection.sendIrCommand("KEY_RESERVED", "my-Variant", 3);
+    expect(exec).toBeCalledWith(
+      "ir-ctl -d lircDevice -S my-Variant:0x1010 -S my-Variant:0x1010 -S my-Variant:0x1010"
+    );
+  });
+
   it("it should correctly fall back to rc5, if no variant specified", () => {
     connection.sendIrCommand("KEY_RESERVED");
     expect(exec).toBeCalledWith("ir-ctl -d lircDevice -S rc-5:0x1010");
   });
-
-  /*  it("it should throw an exception when invalid key-name is passed", () => {
-    expect(connection.sendIrCommand("KEY_RESERVED")).toThrow();
-  }); */
 });

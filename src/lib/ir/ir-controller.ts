@@ -79,7 +79,11 @@ export class IrConnection {
     return this.status;
   }
 
-  async sendIrCommand(key_name: string, protocolVariant?: string) {
+  async sendIrCommand(
+    key_name: string,
+    protocolVariant?: string,
+    repeat: number = 1
+  ) {
     try {
       assert(
         typeof key_name === "string",
@@ -90,16 +94,14 @@ export class IrConnection {
       let code = this.keyMap.getScancode(protocolVariant, key_name);
       assert(code, "Invalid button name: " + key_name + "");
 
-      console.log(
-        "Sending command",
-        key_name +
-          "( " +
-          `ir-ctl -d ${this.lircDevice} -S ${protocolVariant}:${code}` +
-          " )"
-      );
-      await execPromise(
-        `ir-ctl -d ${this.lircDevice} -S ${protocolVariant}:${code}`
-      );
+      let command = `ir-ctl -d ${this.lircDevice}`;
+
+      for (let i = 0; i < repeat; i++) {
+        command += ` -S ${protocolVariant}:${code}`;
+      }
+
+      console.log("Sending command", `${key_name} (${command})`);
+      await execPromise(command);
       this.status = ConnectionStatus.healthy;
     } catch (e) {
       this.status = ConnectionStatus.error;

@@ -1,6 +1,6 @@
 import { PathLike } from "fs";
 import { IrEvent, init, IrConnection } from "./ir/ir-controller";
-import { MqttConnection, subscribe } from "./mqtt/mqtt";
+import { MqttConnection, MqttIrMessage, subscribe } from "./mqtt/mqtt";
 import { ConnectionStatus, StatusSummary } from "./common/ConnectionStatus";
 
 let mqttConnection: MqttConnection;
@@ -20,11 +20,16 @@ export async function start(
     irConnection = await init(irDevice, lircDevice, tomlPath);
     status = ConnectionStatus.healthy;
 
-    mqttConnection.getEmitter().on("message", function (topic, message) {
-      console.log(message);
-      var messageObject = JSON.parse(message);
-      irConnection.sendIrCommand(messageObject.key, messageObject.protocol);
-    });
+    mqttConnection
+      .getEmitter()
+      .on("message", function (_topic: string, messageObject: MqttIrMessage) {
+        console.log(messageObject);
+        irConnection.sendIrCommand(
+          messageObject.key,
+          messageObject.protocol,
+          messageObject.repeats
+        );
+      });
 
     irConnection.getEmitter().on("keypress", function (key: IrEvent) {
       mqttConnection.sendMessage(JSON.stringify(key));
